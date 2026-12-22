@@ -32,13 +32,44 @@ LoRA adapters (`r=32`, `bf16`) for [`Qwen/Qwen3.5-4B`](https://huggingface.co/Qw
 
 ## Try it interactively
 
-- **Run locally in 1 command with Ollama (`Q4_K_M` GGUF, ~2.6 GB):**
-  ```bash
-  ollama run hf.co/timborovkov/qwen3.5-4b-decision-extractor-GGUF:Q4_K_M
-  ```
-- **1-click interactive Gradio demo in Google Colab (Base vs. Fine-Tuned SFT/DPO side by side):**
+> **Important for Colab users:** Click the **Open in Colab** badge below (not Hugging Face's auto-generated "Use this model -> Open in Colab" stub). Our notebook installs the package, sets the exact training system prompt, runs two automatic Base vs. Fine-Tuned smoke tests, and launches an interactive Gradio UI on a free T4 or L4 GPU.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb)
+
+Or run the merged `Q4_K_M` GGUF locally with Ollama using the provided [`Modelfile`](https://huggingface.co/timborovkov/qwen3.5-4b-decision-extractor-GGUF/blob/main/Modelfile) (which bakes in the exact system prompt and stop tokens):
+
+```bash
+curl -sLO https://huggingface.co/timborovkov/qwen3.5-4b-decision-extractor-GGUF/resolve/main/Modelfile
+ollama create decision-extractor -f Modelfile
+ollama run decision-extractor
+```
+
+## How to prompt this model
+
+Pass the exact training system prompt below (`md5=e95b6e11`) as the `system` message, and paste the **raw chat log, email thread, or meeting transcript directly** as the `user` message (do not wrap the user message in extra instructions).
+
+**Required system prompt:**
+```text
+You extract structured decisions, action items, and open questions from raw notes, chat logs, or meeting transcripts.
+
+Rules:
+- Extract ONLY what is stated or clearly implied in the text. Never invent facts or owners.
+- Use a short owner name or role without "@" (e.g., "Maya", "City Council", "City Clerk"), or "Unassigned" if unclear.
+- Leave "due_or_context" as "" when no deadline or extra context is mentioned.
+- Keep "source_quote" short and verbatim from the input (do not paraphrase or fix typos).
+- If a section has no items, return an empty list [].
+- Return ONLY a valid JSON object matching this exact structure (no markdown fences or extra prose):
+{
+  "decisions": [{"decision": "string", "source_quote": "string"}],
+  "action_items": [{"task": "string", "owner": "string", "due_or_context": "string"}],
+  "open_questions": ["string"]
+}
+```
+
+**Required decoding settings:**
+- `enable_thinking=False` in `apply_chat_template` (or prefill `<think>\n\n</think>\n\n` in raw templates)
+- `do_sample=False` (or `temperature=0`)
+- `eos_token_id=[248046, 248044]` (`<|im_end|>` and `<|endoftext|>`) so standalone inference stops cleanly at the end of the turn
 
 ## How it works
 
@@ -46,39 +77,36 @@ LoRA adapters (`r=32`, `bf16`) for [`Qwen/Qwen3.5-4B`](https://huggingface.co/Qw
 
 The production chunker, negation-checked quote guard, owner-grounding guard, and adjacent-chunk deduplicator live in the companion Python package at [github.com/timborovkov/decision-action-extractor](https://github.com/timborovkov/decision-action-extractor).
 
-## Quickstart
-
-Always pass `eos_token_id=[248046, 248044]` when calling `model.generate()`. The base `Qwen/Qwen3.5-4B` config defaults EOS to `<|endoftext|>` (`248044`) rather than `<|im_end|>` (`248046`).
+## Python quickstart
 
 ```python
 import torch
 from peft import PeftModel
-from transformers import AutoModelForImageTextToText, AutoProcessor
+from transformers import AutoModelForImageTextToText, AutoTokenizer
 
 base_id = "Qwen/Qwen3.5-4B"
-adapter_id = "timborovkov/qwen3.5-4b-decision-extractor"  # add revision="dpo" for Stage 2 DPO
+adapter_id = "timborovkov/qwen3.5-4b-decision-extractor"  # pass revision="dpo" for Stage 2 DPO
 
-processor = AutoProcessor.from_pretrained(base_id)
-tokenizer = processor.tokenizer
+tokenizer = AutoTokenizer.from_pretrained(base_id)
 base_model = AutoModelForImageTextToText.from_pretrained(
     base_id, dtype=torch.bfloat16, device_map="auto"
 )
 model = PeftModel.from_pretrained(base_model, adapter_id).eval()
 
-system_prompt = """You extract structured decisions, action items, and open questions from a conversation, email thread, or meeting transcript.
-Return ONLY valid JSON matching this exact schema (no markdown, no explanation):
-{
-  "decisions": [{"decision": "...", "source_quote": "..."}],
-  "action_items": [{"task": "...", "owner": "...", "due_or_context": "..."}],
-  "open_questions": ["..."]
-}
+system_prompt = '''You extract structured decisions, action items, and open questions from raw notes, chat logs, or meeting transcripts.
 
 Rules:
-- Only record a decision when someone explicitly agrees, approves, settles on a choice, or cancels/reverses a prior plan. Do NOT treat brainstorms, unanswered proposals, status updates, or casual banter as decisions.
-- Every decision MUST include a verbatim `source_quote` copied directly from the input text.
-- Record concrete action items someone commits to or is assigned. Use the person's canonical name as `owner` (or "Unassigned" if no owner is clear). Leave `due_or_context` as "" if no deadline or context is stated.
-- Only include unresolved questions in `open_questions`.
-- If a category has no items, return an empty list []. If the text is purely banter, kudos, or informational with nothing actionable, return empty lists for all three keys."""
+- Extract ONLY what is stated or clearly implied in the text. Never invent facts or owners.
+- Use a short owner name or role without "@" (e.g., "Maya", "City Council", "City Clerk"), or "Unassigned" if unclear.
+- Leave "due_or_context" as "" when no deadline or extra context is mentioned.
+- Keep "source_quote" short and verbatim from the input (do not paraphrase or fix typos).
+- If a section has no items, return an empty list [].
+- Return ONLY a valid JSON object matching this exact structure (no markdown fences or extra prose):
+{
+  "decisions": [{"decision": "string", "source_quote": "string"}],
+  "action_items": [{"task": "string", "owner": "string", "due_or_context": "string"}],
+  "open_questions": ["string"]
+}'''
 
 thread = """[10:14] @maya: Quick Friday kudos, great launch everyone!
 [10:15] @dev: Should we move EU billing to Stripe or Adyen?

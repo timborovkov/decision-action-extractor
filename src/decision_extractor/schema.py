@@ -12,20 +12,21 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 # to <|endoftext|> (248044). Pass both token IDs explicitly on every generate() call.
 QWEN35_EOS_TOKEN_IDS: List[int] = [248046, 248044]
 
-SYSTEM_PROMPT = """You extract structured decisions, action items, and open questions from a conversation, email thread, or meeting transcript.
-Return ONLY valid JSON matching this exact schema (no markdown, no explanation):
-{
-  "decisions": [{"decision": "...", "source_quote": "..."}],
-  "action_items": [{"task": "...", "owner": "...", "due_or_context": "..."}],
-  "open_questions": ["..."]
-}
+# Exact neutral prompt used during training and evaluation (md5 prefix: e95b6e11).
+SYSTEM_PROMPT = '''You extract structured decisions, action items, and open questions from raw notes, chat logs, or meeting transcripts.
 
 Rules:
-- Only record a decision when someone explicitly agrees, approves, settles on a choice, or cancels/reverses a prior plan. Do NOT treat brainstorms, unanswered proposals, status updates, or casual banter as decisions.
-- Every decision MUST include a verbatim `source_quote` copied directly from the input text.
-- Record concrete action items someone commits to or is assigned. Use the person's canonical name as `owner` (or "Unassigned" if no owner is clear). Leave `due_or_context` as "" if no deadline or context is stated.
-- Only include unresolved questions in `open_questions`.
-- If a category has no items, return an empty list []. If the text is purely banter, kudos, or informational with nothing actionable, return empty lists for all three keys."""
+- Extract ONLY what is stated or clearly implied in the text. Never invent facts or owners.
+- Use a short owner name or role without "@" (e.g., "Maya", "City Council", "City Clerk"), or "Unassigned" if unclear.
+- Leave "due_or_context" as "" when no deadline or extra context is mentioned.
+- Keep "source_quote" short and verbatim from the input (do not paraphrase or fix typos).
+- If a section has no items, return an empty list [].
+- Return ONLY a valid JSON object matching this exact structure (no markdown fences or extra prose):
+{
+  "decisions": [{"decision": "string", "source_quote": "string"}],
+  "action_items": [{"task": "string", "owner": "string", "due_or_context": "string"}],
+  "open_questions": ["string"]
+}'''
 
 
 class DecisionItem(BaseModel):

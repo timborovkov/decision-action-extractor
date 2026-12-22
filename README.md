@@ -62,11 +62,14 @@ Every run below was scored with strict 1-to-1 item matching (0.45 similarity flo
 
 ## Quickstart
 
-Run the merged `Q4_K_M` GGUF locally in one command with Ollama, or launch the [1-click Colab Gradio demo](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb):
+Launch the [1-click Colab Gradio demo](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb) (runs automatic Base vs. Fine-Tuned smoke tests and opens an interactive UI on a free T4 or L4 GPU), or run the merged `Q4_K_M` GGUF locally with Ollama using [`Modelfile`](Modelfile) (which bakes in the exact `e95b6e11` system prompt and stop tokens):
 
 ```bash
-ollama run hf.co/timborovkov/qwen3.5-4b-decision-extractor-GGUF:Q4_K_M
+ollama create decision-extractor -f Modelfile
+ollama run decision-extractor
 ```
+
+Paste any raw chat log, email thread, or meeting transcript directly as the user message. See [`MODEL_CARD.md`](MODEL_CARD.md#how-to-prompt-this-model) for the exact system prompt and decoding settings.
 
 Install the package and inference dependencies:
 

@@ -82,12 +82,13 @@ class DecisionExtractor:
         self,
         base_model_id: str = "Qwen/Qwen3.5-4B",
         adapter_path: Optional[str] = None,
+        adapter_revision: str = "main",
         precision: str = "bf16",
         repetition_penalty: float = 1.08,
         device_map: str = "auto",
     ) -> None:
         import torch
-        from transformers import AutoModelForImageTextToText, AutoProcessor
+        from transformers import AutoModelForImageTextToText, AutoTokenizer
 
         if precision == "bf16":
             dtype = torch.bfloat16
@@ -106,11 +107,11 @@ class DecisionExtractor:
 
         self.base_model_id = base_model_id
         self.adapter_path = adapter_path
+        self.adapter_revision = adapter_revision
         self.precision = precision
         self.repetition_penalty = float(repetition_penalty)
 
-        self.processor = AutoProcessor.from_pretrained(base_model_id)
-        self.tokenizer = getattr(self.processor, "tokenizer", self.processor)
+        self.tokenizer = AutoTokenizer.from_pretrained(base_model_id)
         self.tokenizer.padding_side = "left"
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token_id = QWEN35_EOS_TOKEN_IDS[-1]
@@ -120,10 +121,17 @@ class DecisionExtractor:
             dtype=dtype,
             device_map=device_map,
         )
+        self.has_lora = False
         if adapter_path:
+            import os
             from peft import PeftModel
 
-            model = PeftModel.from_pretrained(model, adapter_path)
+            if os.path.exists(adapter_path):
+                model = PeftModel.from_pretrained(model, adapter_path)
+            else:
+                model = PeftModel.from_pretrained(model, adapter_path, revision=adapter_revision)
+            model.to(dtype)
+            self.has_lora = True
         model.eval()
         self.model = model
 
@@ -139,7 +147,13 @@ class DecisionExtractor:
             enable_thinking=False,
         )
 
-    def _generate_batch(self, chunks: Sequence[str], max_new_tokens: int) -> List[str]:
+    def _generate_batch(
+        self,
+        chunks: Sequence[str],
+        max_new_tokens: int,
+        use_lora: bool = True,
+    ) -> List[str]:
+        import contextlib
         import torch
         from transformers import LogitsProcessorList
 
@@ -162,7 +176,8 @@ class DecisionExtractor:
         if "logits_processor" in gen_kwargs:
             gen_kwargs["logits_processor"] = LogitsProcessorList(gen_kwargs["logits_processor"])
 
-        with torch.inference_mode():
+        ctx = self.model.disable_adapter() if (self.has_lora and not use_lora) else contextlib.nullcontext()
+        with ctx, torch.inference_mode():
             output_ids = self.model.generate(**inputs, **gen_kwargs)
 
         decoded: List[str] = []
@@ -180,6 +195,7 @@ class DecisionExtractor:
         max_new_tokens: int = 512,
         retry_max_new_tokens: int = 768,
         enable_owner_guard: bool = True,
+        use_lora: bool = True,
     ) -> ExtractionReport:
         chunks = chunk_transcript(text, max_chars=max_chars, overlap_chars=overlap_chars)
         if not chunks:
@@ -188,7 +204,13 @@ class DecisionExtractor:
 
         raw_outputs: List[str] = []
         for start in range(0, len(chunks), batch_size):
-            raw_outputs.extend(self._generate_batch(chunks[start : start + batch_size], max_new_tokens))
+            raw_outputs.extend(
+                self._generate_batch(
+                    chunks[start : start + batch_size],
+                    max_new_tokens=max_new_tokens,
+                    use_lora=use_lora,
+                )
+            )
 
         chunk_results: List[ExtractionResult] = []
         retried = 0
@@ -201,7 +223,7 @@ class DecisionExtractor:
             parsed, err = parse_strict_json(raw)
             if parsed is None and retry_max_new_tokens > max_new_tokens:
                 retried += 1
-                retry_raw = self._generate_batch([chunk], retry_max_new_tokens)[0]
+                retry_raw = self._generate_batch([chunk], retry_max_new_tokens, use_lora=use_lora)[0]
                 parsed, err = parse_strict_json(retry_raw)
 
             if parsed is None:

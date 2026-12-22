@@ -238,3 +238,31 @@ def test_repo_hygiene_no_sheet_id_no_private_email_no_nc_datasets():
         row = json.loads(line)
         assert row["source"] in {"work_chat", "ood_stress"}
         assert row["synthetic"] is True
+
+
+def test_system_prompt_matches_exact_training_hash():
+    import hashlib
+    from decision_extractor.schema import SYSTEM_PROMPT
+
+    assert hashlib.md5(SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:8] == "e95b6e11"
+
+
+def test_colab_demo_notebook_compiles_cleanly():
+    import ast
+
+    nb_path = REPO_ROOT / "notebooks" / "decision_action_extractor.ipynb"
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
+    assert len(code_cells) >= 5
+    full_src = []
+    for idx, cell in enumerate(code_cells):
+        src = "".join(cell["source"])
+        # Strip Colab `!pip` magic line before AST parse.
+        py_lines = [ln for ln in src.splitlines() if not ln.lstrip().startswith("!")]
+        ast.parse("\n".join(py_lines), filename=f"cell_{idx}")
+        full_src.append(src)
+    joined = "\n".join(full_src)
+    assert "timborovkov/qwen3.5-4b-decision-extractor" in joined
+    assert "DecisionExtractor" in joined
+    assert "drive.mount" not in joined
+
