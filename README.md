@@ -1,5 +1,8 @@
 # Decision and action extractor
 
+[![Hugging Face Model](https://img.shields.io/badge/Hugging%20Face-qwen3.5--4b--decision--extractor-FFD21E?logo=huggingface)](https://huggingface.co/timborovkov/qwen3.5-4b-decision-extractor)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb)
+
 Fine-tuned `Qwen/Qwen3.5-4B` LoRA adapters and a grounded extraction pipeline that turn messy group chats, email threads, and meeting transcripts into strict JSON with verbatim decision quotes, action item owners, and open questions.
 
 ![What it does: messy thread to strict grounded JSON](docs/assets/what_it_does.jpg)

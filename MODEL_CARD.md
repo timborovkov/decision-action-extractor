@@ -17,11 +17,29 @@ tags:
 
 # Qwen3.5-4B Decision and Action Extractor (LoRA)
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb)
+[![GitHub Repo](https://img.shields.io/badge/GitHub-decision--action--extractor-181717?logo=github)](https://github.com/timborovkov/decision-action-extractor)
+
 LoRA adapters (`r=32`, `bf16`) for [`Qwen/Qwen3.5-4B`](https://huggingface.co/Qwen/Qwen3.5-4B) that extract structured decisions with verbatim `source_quote` spans, action items with canonical owners, and open questions from chats, emails, and meeting transcripts.
+
+![What it does: messy thread to strict grounded JSON](assets/what_it_does.jpg)
+
+## Choose a revision
 
 - **Default branch (`main`):** Stage 1 SFT adapter (`96.1%` dev action restraint, `94.4%` lockbox action restraint, `74.8` dev decision F1). Recommended for long multi-chunk transcripts.
 - **Alternate branch (`revision="dpo"`):** Stage 2 on-policy DPO adapter (`100.0%` decision restraint across all 98 zero-decision rows, higher action recall, `84.4%` dev action restraint). Better suited for short single-chunk threads.
-- **Code, chunker, grounding guards, and tests:** [github.com/timborovkov/decision-action-extractor](https://github.com/timborovkov/decision-action-extractor)
+
+## Try it interactively
+
+Open the 1-click Gradio notebook in Google Colab (loads this adapter directly from Hugging Face and lets you toggle Base 4B vs. Fine-Tuned 4B side by side):
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb)
+
+## How it works
+
+![How it works: inference pipeline and two-stage training](assets/how_it_works.jpg)
+
+The production chunker, negation-checked quote guard, owner-grounding guard, and adjacent-chunk deduplicator live in the companion Python package at [github.com/timborovkov/decision-action-extractor](https://github.com/timborovkov/decision-action-extractor).
 
 ## Quickstart
 
@@ -83,6 +101,8 @@ print(tokenizer.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_token
 ```
 
 ## Evaluation summary
+
+![Qwen3.5-4B fine-tuned vs 6-shot DeepSeek V4.1 Flash](assets/benchmark_honest.jpg)
 
 Scored in `bf16` on one NVIDIA L4 GPU (`2.0s/row`) with strict Pydantic validation (`extra="forbid"`), optimal 1-to-1 item matching (`0.45` floor on `all-MiniLM-L6-v2`), task-bound owner matching (`0.72` floor), and an always-empty baseline floor of `35.0`.
 

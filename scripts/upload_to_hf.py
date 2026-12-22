@@ -23,12 +23,32 @@ def main() -> int:
     parser.add_argument("--sft-dir", type=Path, required=True, help="Cleaned Stage 1 SFT adapter directory")
     parser.add_argument("--dpo-dir", type=Path, default=None, help="Optional cleaned Stage 2 DPO adapter directory")
     parser.add_argument("--model-card", type=Path, default=Path("MODEL_CARD.md"))
+    parser.add_argument("--assets-dir", type=Path, default=Path("docs/assets"))
     parser.add_argument("--default-variant", choices=["sft", "dpo"], default="sft")
     parser.add_argument("--private", action="store_true")
     args = parser.parse_args()
 
     api = HfApi()
     api.create_repo(repo_id=args.repo_id, repo_type="model", exist_ok=True, private=args.private)
+
+    def upload_card_and_assets(revision: str) -> None:
+        api.upload_file(
+            repo_id=args.repo_id,
+            path_or_fileobj=str(args.model_card),
+            path_in_repo="README.md",
+            repo_type="model",
+            revision=revision,
+            commit_message=f"Update Hugging Face model card on {revision}",
+        )
+        if args.assets_dir and args.assets_dir.is_dir():
+            api.upload_folder(
+                repo_id=args.repo_id,
+                folder_path=str(args.assets_dir),
+                path_in_repo="assets",
+                repo_type="model",
+                revision=revision,
+                commit_message=f"Upload visual explainers to assets/ on {revision}",
+            )
 
     # Publish the recommended default checkpoint on `main` (Stage 1 SFT by default
     # for safer multi-chunk action restraint).
@@ -44,14 +64,7 @@ def main() -> int:
         ignore_patterns=["ref/*", "ref", "README.md"],
         commit_message=f"Upload cleaned Qwen3.5-4B LoRA ({args.default_variant} default)",
     )
-    api.upload_file(
-        repo_id=args.repo_id,
-        path_or_fileobj=str(args.model_card),
-        path_in_repo="README.md",
-        repo_type="model",
-        revision="main",
-        commit_message="Add Hugging Face model card",
-    )
+    upload_card_and_assets("main")
 
     # Upload the alternate variant to its own named branch so users can select via `revision=`.
     if args.dpo_dir is not None:
@@ -66,14 +79,7 @@ def main() -> int:
             ignore_patterns=["ref/*", "ref", "README.md"],
             commit_message=f"Upload cleaned Qwen3.5-4B LoRA ({alt_branch} variant)",
         )
-        api.upload_file(
-            repo_id=args.repo_id,
-            path_or_fileobj=str(args.model_card),
-            path_in_repo="README.md",
-            repo_type="model",
-            revision=alt_branch,
-            commit_message=f"Add Hugging Face model card to {alt_branch} branch",
-        )
+        upload_card_and_assets(alt_branch)
 
     print(f"Published https://huggingface.co/{args.repo_id}")
     return 0
