@@ -1,6 +1,7 @@
 # Decision and action extractor
 
 [![Hugging Face Model](https://img.shields.io/badge/Hugging%20Face-qwen3.5--4b--decision--extractor-FFD21E?logo=huggingface)](https://huggingface.co/timborovkov/qwen3.5-4b-decision-extractor)
+[![GGUF Weights](https://img.shields.io/badge/GGUF-Q4__K__M%20%7C%20Ollama-green)](https://huggingface.co/timborovkov/qwen3.5-4b-decision-extractor-GGUF)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb)
 
 Fine-tuned `Qwen/Qwen3.5-4B` LoRA adapters and a grounded extraction pipeline that turn messy group chats, email threads, and meeting transcripts into strict JSON with verbatim decision quotes, action item owners, and open questions.
@@ -60,6 +61,12 @@ Every run below was scored with strict 1-to-1 item matching (0.45 similarity flo
 - **Precision.** Benchmarks ran in `bf16` on an NVIDIA L4 GPU (`2.0s/row`). `fp16` on T4 is supported but has not been benchmarked against `bf16`.
 
 ## Quickstart
+
+Run the merged `Q4_K_M` GGUF locally in one command with Ollama, or launch the [1-click Colab Gradio demo](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb):
+
+```bash
+ollama run hf.co/timborovkov/qwen3.5-4b-decision-extractor-GGUF:Q4_K_M
+```
 
 Install the package and inference dependencies:
 

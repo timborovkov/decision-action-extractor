@@ -17,6 +17,7 @@ tags:
 
 # Qwen3.5-4B Decision and Action Extractor (LoRA)
 
+[![GGUF Weights](https://img.shields.io/badge/GGUF-Q4__K__M%20%7C%20Ollama-green)](https://huggingface.co/timborovkov/qwen3.5-4b-decision-extractor-GGUF)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-decision--action--extractor-181717?logo=github)](https://github.com/timborovkov/decision-action-extractor)
 
@@ -31,7 +32,11 @@ LoRA adapters (`r=32`, `bf16`) for [`Qwen/Qwen3.5-4B`](https://huggingface.co/Qw
 
 ## Try it interactively
 
-Open the 1-click Gradio notebook in Google Colab (loads this adapter directly from Hugging Face and lets you toggle Base 4B vs. Fine-Tuned 4B side by side):
+- **Run locally in 1 command with Ollama (`Q4_K_M` GGUF, ~2.6 GB):**
+  ```bash
+  ollama run hf.co/timborovkov/qwen3.5-4b-decision-extractor-GGUF:Q4_K_M
+  ```
+- **1-click interactive Gradio demo in Google Colab (Base vs. Fine-Tuned SFT/DPO side by side):**
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/timborovkov/decision-action-extractor/blob/main/notebooks/decision_action_extractor.ipynb)
 
