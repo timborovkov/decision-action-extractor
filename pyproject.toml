@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "decision-action-extractor"
+version = "0.1.0"
+description = "Fine-tuned Qwen3.5-4B LoRA extractor for grounded decisions, action items, and open questions from chats, emails, and meeting transcripts."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Tim Borovkov" }]
+dependencies = [
+    "pydantic>=2.7,<3.0",
+    "scipy>=1.11,<2.0",
+    "numpy>=1.26,<3.0",
+]
+
+[project.optional-dependencies]
+inference = [
+    "torch>=2.3,<3.0",
+    "transformers>=5.2.0,<6.0.0",
+    "peft>=0.14.0,<1.0.0",
+    "accelerate>=1.0.0,<2.0.0",
+    "sentence-transformers>=5.0.0,<6.0.0",
+]
+demo = [
+    "gradio>=5.0.0,<6.0.0",
+]
+train = [
+    "trl>=0.29.0,<0.31.0",
+    "datasets>=3.0.0,<5.0.0",
+    "bitsandbytes>=0.44.0,<1.0.0",
+]
+hf = [
+    "huggingface-hub>=1.3.0,<3.0.0",
+]
+dev = [
+    "pytest>=8.0,<9.0",
+]
+
+[project.scripts]
+decision-extract = "decision_extractor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
