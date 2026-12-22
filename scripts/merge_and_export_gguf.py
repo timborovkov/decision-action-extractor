@@ -73,10 +73,10 @@ def run_cmd(cmd: list[str], cwd: Path | None = None, env: dict[str, str] | None 
 def merge_lora(base_id: str, adapter_id: str, revision: str, merged_dir: Path) -> None:
     import torch
     from peft import PeftModel
-    from transformers import AutoModelForImageTextToText, AutoProcessor
+    from transformers import AutoModelForImageTextToText, AutoTokenizer
 
     print(f"Loading base model {base_id} in bf16 on CPU...", flush=True)
-    processor = AutoProcessor.from_pretrained(base_id)
+    tokenizer = AutoTokenizer.from_pretrained(base_id)
     base_model = AutoModelForImageTextToText.from_pretrained(
         base_id,
         dtype=torch.bfloat16,
@@ -91,7 +91,7 @@ def merge_lora(base_id: str, adapter_id: str, revision: str, merged_dir: Path) -
     merged_dir.mkdir(parents=True, exist_ok=True)
     print(f"Saving merged model to {merged_dir}...", flush=True)
     merged.save_pretrained(merged_dir, safe_serialization=True)
-    processor.save_pretrained(merged_dir)
+    tokenizer.save_pretrained(merged_dir)
 
     gen_cfg = {
         "do_sample": False,
@@ -101,7 +101,7 @@ def merge_lora(base_id: str, adapter_id: str, revision: str, merged_dir: Path) -
     }
     (merged_dir / "generation_config.json").write_text(json.dumps(gen_cfg, indent=2) + "\n")
 
-    del merged, peft_model, base_model, processor
+    del merged, peft_model, base_model, tokenizer
     gc.collect()
 
 

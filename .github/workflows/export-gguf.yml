@@ -38,8 +38,8 @@ jobs:
       - name: Install CPU torch and project dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install --index-url https://download.pytorch.org/whl/cpu torch
-          pip install -e ".[hf]" "transformers>=5.2.0,<6.0.0" "peft>=0.14.0,<1.0.0" "accelerate>=1.0.0,<2.0.0" "safetensors"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install -e ".[hf]" "transformers>=5.2.0,<6.0.0" "peft>=0.14.0,<1.0.0" "accelerate>=1.0.0,<2.0.0" "safetensors" "pillow"
 
       - name: Merge LoRA, convert to GGUF, quantize, smoke-test, and upload
         env:
