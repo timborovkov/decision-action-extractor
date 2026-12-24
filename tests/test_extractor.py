@@ -265,4 +265,6 @@ def test_colab_demo_notebook_compiles_cleanly():
     assert "timborovkov/qwen3.5-4b-decision-extractor" in joined
     assert "DecisionExtractor" in joined
     assert "drive.mount" not in joined
+    assert "#egg=" not in joined
+    assert "check=True" in joined
 
